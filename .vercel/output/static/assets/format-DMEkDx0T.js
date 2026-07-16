@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`en-IN`,{style:`currency`,currency:`INR`,maximumFractionDigits:0});function t(t){return t==null||Number.isNaN(t)?`₹0`:e.format(t)}function n(e){return(e.toLowerCase().trim().replace(/[^a-z0-9]+/g,`-`).replace(/^-+|-+$/g,``).slice(0,40)||`shop`)+`-`+Math.random().toString(36).slice(2,6)}export{n,t};
