@@ -315,7 +315,7 @@ export function OwnerDashboardHome({
           {[
             { label: "New Bill", view: "billing", emoji: "💵" },
             { label: "Tables map", view: "tables", emoji: "🍽️" },
-            { label: "Kitchen Display", view: "tables", emoji: "👨‍🍳" }, // Links to physical tables/kitchen
+            { label: "Kitchen Display", view: "kitchen", emoji: "👨‍🍳" },
             { label: "Menu Editor", view: "menu", emoji: "📖" },
             { label: "Inventory", view: "inventory", emoji: "📦" },
             { label: "Staff Wages", view: "staff", emoji: "👥" },

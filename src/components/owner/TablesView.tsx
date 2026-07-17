@@ -16,7 +16,12 @@ import {
   Layers,
   MapPin,
   ClipboardList,
+  MessageSquare,
+  MoreVertical,
+  Camera,
+  QrCode,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 const getTableStatusDetails = (table: any, orderItems: any[]) => {
   if (table.status === "reserved")
@@ -60,6 +65,15 @@ export function TablesView({ shopId }: TablesViewProps) {
   const [newTableSection, setNewTableSection] = useState("Indoor");
   const [showAddForm, setShowAddForm] = useState(false);
 
+  const [shopSlug, setShopSlug] = useState("");
+  const [qrModalTable, setQrModalTable] = useState<any | null>(null);
+
+  // Edit Table states
+  const [editingTableId, setEditingTableId] = useState<string | null>(null);
+  const [editTableName, setEditTableName] = useState("");
+  const [editTableCapacity, setEditTableCapacity] = useState("");
+  const [editTableSection, setEditTableSection] = useState("Indoor");
+
   // Operations
   const [selectedItemToAdd, setSelectedItemToAdd] = useState("");
   const [itemQuantity, setItemQuantity] = useState(1);
@@ -101,6 +115,17 @@ export function TablesView({ shopId }: TablesViewProps) {
     fetchTables();
     fetchMenuItems();
     fetchWaiters();
+
+    supabase
+      .from("shops")
+      .select("public_menu_slug")
+      .eq("id", shopId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.public_menu_slug) {
+          setShopSlug(data.public_menu_slug);
+        }
+      });
   }, [shopId]);
 
   async function fetchTables() {
@@ -170,11 +195,46 @@ export function TablesView({ shopId }: TablesViewProps) {
   async function handleDeleteTable(id: string) {
     if (!confirm("Are you sure you want to delete this table?")) return;
     const { error } = await supabase.from("tables").delete().eq("id", id);
-    if (error) toast.error(error.message);
-    else {
+    if (error) {
+      if (error.code === '23503') {
+        toast.error("Cannot delete table because it has associated past orders.");
+      } else {
+        toast.error(error.message);
+      }
+    } else {
       toast.success("Table deleted.");
       setSelectedTable(null);
       fetchTables();
+    }
+  }
+
+  async function handleEditTableSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTableName.trim() || !editingTableId) return;
+
+    const { error } = await supabase
+      .from("tables")
+      .update({
+        table_number: editTableName.trim(),
+        capacity: editTableCapacity ? parseInt(editTableCapacity) : null,
+        section: editTableSection,
+      })
+      .eq("id", editingTableId);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Table updated!");
+      setEditingTableId(null);
+      fetchTables();
+      if (selectedTable?.id === editingTableId) {
+        setSelectedTable({
+          ...selectedTable,
+          table_number: editTableName.trim(),
+          capacity: editTableCapacity ? parseInt(editTableCapacity) : null,
+          section: editTableSection,
+        });
+      }
     }
   }
 
@@ -740,11 +800,13 @@ export function TablesView({ shopId }: TablesViewProps) {
               key={table.id}
               className={`flex flex-col items-center justify-between p-5 rounded-2xl border-2 ${styleClass} text-center shadow-sm relative h-36`}
             >
-              <span className="absolute top-2 right-2 text-[9px] font-bold uppercase opacity-75">
-                {table.section || "Indoor"}
-              </span>
+              <div className="absolute top-2 right-2 flex items-center gap-1">
+                <span className="text-[9px] font-bold uppercase opacity-75">
+                  {table.section || "Indoor"}
+                </span>
+              </div>
 
-              <div className="text-3xl">🪑</div>
+              <div className="text-3xl mt-3">🪑</div>
               <div className="font-bold text-sm text-foreground">T-{table.table_number}</div>
               <div className="text-[10px] opacity-85">Cap: {table.capacity || "Any"}</div>
 
@@ -834,20 +896,89 @@ export function TablesView({ shopId }: TablesViewProps) {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleDeleteTable(selectedTable.id)}
-                      className="p-2 text-muted-foreground hover:text-rose-500 hover:bg-rose-50 rounded-lg"
-                      title="Delete Table"
+                      onClick={() => {
+                        setEditingTableId(selectedTable.id);
+                        setEditTableName(selectedTable.table_number || "");
+                        setEditTableCapacity(selectedTable.capacity?.toString() || "");
+                        setEditTableSection(selectedTable.section || "Indoor");
+                      }}
+                      className="p-2 text-muted-foreground hover:text-blue-500 hover:bg-blue-50 rounded-lg"
+                      title="Edit Table"
                     >
-                      <Trash2 className="h-5 w-5" />
+                      <ClipboardList className="h-5 w-5" />
                     </button>
                     <button
-                      onClick={() => setSelectedTable(null)}
+                      onClick={() => setQrModalTable(selectedTable)}
+                      className="p-2 text-muted-foreground hover:text-green-500 hover:bg-green-50 rounded-lg"
+                      title="Print Table QR"
+                    >
+                      <QrCode className="h-5 w-5" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedTable(null);
+                        setEditingTableId(null);
+                      }}
                       className="p-2 text-muted-foreground hover:bg-muted rounded-lg"
                     >
                       <X className="h-5 w-5" />
                     </button>
                   </div>
                 </div>
+
+                {/* Edit Form */}
+                {editingTableId === selectedTable.id && (
+                  <form onSubmit={handleEditTableSubmit} className="bg-muted/30 border border-border p-4 rounded-xl space-y-3 mb-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-muted-foreground">Table Name / Number</label>
+                      <input
+                        type="text"
+                        value={editTableName}
+                        onChange={(e) => setEditTableName(e.target.value)}
+                        className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none"
+                        required
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-muted-foreground">Capacity</label>
+                        <input
+                          type="number"
+                          value={editTableCapacity}
+                          onChange={(e) => setEditTableCapacity(e.target.value)}
+                          className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-semibold text-muted-foreground">Section</label>
+                        <select
+                          value={editTableSection}
+                          onChange={(e) => setEditTableSection(e.target.value)}
+                          className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none"
+                        >
+                          <option value="Indoor">Indoor</option>
+                          <option value="Outdoor">Outdoor</option>
+                          <option value="VIP">VIP</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingTableId(null)}
+                        className="h-8 px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="h-8 px-4 bg-primary text-primary-foreground text-xs font-semibold rounded-lg"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 {/* Unoccupied State */}
                 {!activeOrder ? (
@@ -1607,6 +1738,61 @@ export function TablesView({ shopId }: TablesViewProps) {
             </div>
           );
         })()}
+
+      {/* QR Code Print Modal */}
+      {qrModalTable && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-card w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl flex flex-col p-6 items-center space-y-6">
+            <div className="text-center">
+              <h3 className="text-2xl font-bold text-foreground">Table {qrModalTable.table_number}</h3>
+              <p className="text-sm text-muted-foreground">Scan to order from Smart Menu</p>
+            </div>
+            
+            <div className="p-4 bg-white rounded-2xl relative" id={`qr-code-${qrModalTable.id}`}>
+              <QRCodeSVG
+                value={`${typeof window !== "undefined" ? window.location.origin : ""}/menu/${shopSlug || shopId}?table=${qrModalTable.id}`}
+                size={220}
+                bgColor="#ffffff"
+                fgColor="#000000"
+                level="Q"
+                includeMargin={false}
+              />
+            </div>
+
+            <button
+              onClick={() => {
+                const svg = document.querySelector(`#qr-code-${qrModalTable.id} svg`) as any;
+                if (svg) {
+                  const svgData = new XMLSerializer().serializeToString(svg);
+                  const canvas = document.createElement("canvas");
+                  const ctx = canvas.getContext("2d");
+                  const img = new Image();
+                  img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx?.drawImage(img, 0, 0);
+                    const pngFile = canvas.toDataURL("image/png");
+                    const downloadLink = document.createElement("a");
+                    downloadLink.download = `Table_${qrModalTable.table_number}_QR.png`;
+                    downloadLink.href = `${pngFile}`;
+                    downloadLink.click();
+                  };
+                  img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+                }
+              }}
+              className="w-full h-11 bg-primary text-primary-foreground font-bold rounded-xl active:scale-[0.98]"
+            >
+              Download QR Code
+            </button>
+            <button
+              onClick={() => setQrModalTable(null)}
+              className="w-full h-11 border border-border bg-transparent text-foreground font-bold rounded-xl active:scale-[0.98]"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

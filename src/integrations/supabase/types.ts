@@ -496,6 +496,10 @@ export type Database = {
           trial_started_at: string;
           updated_at: string;
           whatsapp_number: string | null;
+          upi_id: string | null;
+          social_instagram: string | null;
+          social_facebook: string | null;
+          social_website: string | null;
         };
         Insert: {
           created_at?: string;
@@ -506,6 +510,10 @@ export type Database = {
           trial_started_at?: string;
           updated_at?: string;
           whatsapp_number?: string | null;
+          upi_id?: string | null;
+          social_instagram?: string | null;
+          social_facebook?: string | null;
+          social_website?: string | null;
         };
         Update: {
           created_at?: string;
@@ -516,6 +524,10 @@ export type Database = {
           trial_started_at?: string;
           updated_at?: string;
           whatsapp_number?: string | null;
+          upi_id?: string | null;
+          social_instagram?: string | null;
+          social_facebook?: string | null;
+          social_website?: string | null;
         };
         Relationships: [
           {

@@ -24,7 +24,7 @@ interface SettingsPanelProps {
 export function SettingsPanel({ shopId }: SettingsPanelProps) {
   const { t, lang } = useI18n();
   const [activeSubSection, setActiveSubSection] = useState<
-    "profile" | "printer" | "backup" | "api"
+    "profile" | "printer" | "backup" | "api" | "digital"
   >("profile");
 
   // Profile states
@@ -35,6 +35,12 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
   const [address, setAddress] = useState("");
   const [openingTime, setOpeningTime] = useState("09:00");
   const [closingTime, setClosingTime] = useState("22:00");
+
+  // Digital Connect states
+  const [upiId, setUpiId] = useState("");
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [socialFacebook, setSocialFacebook] = useState("");
+  const [socialWebsite, setSocialWebsite] = useState("");
 
   // Printer config states
   const [printerType, setPrinterType] = useState("Bluetooth");
@@ -60,6 +66,10 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
       setAddress((data as any).address || "");
       setOpeningTime((data as any).opening_time || "09:00");
       setClosingTime((data as any).closing_time || "22:00");
+      setUpiId(data.upi_id || "");
+      setSocialInstagram(data.social_instagram || "");
+      setSocialFacebook(data.social_facebook || "");
+      setSocialWebsite(data.social_website || "");
     }
   }
 
@@ -82,6 +92,25 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
       toast.error(error.message);
     } else {
       toast.success("Restaurant settings profile updated!");
+    }
+  }
+
+  async function handleSaveDigitalConnect(e: React.FormEvent) {
+    e.preventDefault();
+    const { error } = await supabase
+      .from("shops")
+      .update({
+        upi_id: upiId || null,
+        social_instagram: socialInstagram || null,
+        social_facebook: socialFacebook || null,
+        social_website: socialWebsite || null,
+      })
+      .eq("id", shopId);
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Digital Connect settings updated successfully!");
     }
   }
 
@@ -135,9 +164,9 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
 
         {[
           { label: "Restaurant Profile", key: "profile", icon: Store },
+          { label: "Digital Identity & Socials", key: "digital", icon: Sparkles },
           { label: "Thermal Printers", key: "printer", icon: Printer },
           { label: "Backup & Restore", key: "backup", icon: Download },
-          { label: "API Integrations", key: "api", icon: Globe },
         ].map((sec) => {
           const Icon = sec.icon;
           const isSelected = activeSubSection === sec.key;
@@ -262,6 +291,81 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
           </form>
         )}
 
+        {/* SUBSECTION: Digital Connect */}
+        {activeSubSection === "digital" && (
+          <form onSubmit={handleSaveDigitalConnect} className="space-y-4">
+            <h3 className="text-sm font-bold text-foreground border-b border-border pb-2">
+              Digital Identity & Social Links
+            </h3>
+            <p className="text-xs text-muted-foreground mb-4">
+              These details will be used to generate the "Smart QR Code" printed on your physical receipts.
+              When customers scan the receipt QR, they will see these links.
+            </p>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Shop UPI ID (for QR Payments)
+              </label>
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="e.g. yourname@ybl, 9876543210@paytm"
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Instagram Link
+                </label>
+                <input
+                  type="url"
+                  value={socialInstagram}
+                  onChange={(e) => setSocialInstagram(e.target.value)}
+                  placeholder="https://instagram.com/yourshop"
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Facebook Link
+                </label>
+                <input
+                  type="url"
+                  value={socialFacebook}
+                  onChange={(e) => setSocialFacebook(e.target.value)}
+                  placeholder="https://facebook.com/yourshop"
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-semibold text-muted-foreground">
+                Website / Other Link
+              </label>
+              <input
+                type="url"
+                value={socialWebsite}
+                onChange={(e) => setSocialWebsite(e.target.value)}
+                placeholder="https://yourwebsite.com"
+                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs outline-none"
+              />
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                type="submit"
+                className="h-10 px-5 bg-primary text-primary-foreground font-semibold text-xs rounded-lg active:scale-95 shadow flex items-center gap-2"
+              >
+                <Globe className="h-4 w-4" /> Save Digital Identity
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* SUBSECTION: Thermal Printers */}
         {activeSubSection === "printer" && (
           <div className="space-y-4">
@@ -344,47 +448,6 @@ export function SettingsPanel({ shopId }: SettingsPanelProps) {
             >
               <Download className="h-4.5 w-4.5" /> Download System Backup (JSON format)
             </button>
-          </div>
-        )}
-
-        {/* SUBSECTION: API integrations */}
-        {activeSubSection === "api" && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-foreground border-b border-border pb-2">
-              API Connection Status
-            </h3>
-
-            <div className="space-y-3">
-              <div className="flex justify-between items-center p-3 rounded-xl border border-border bg-background">
-                <div className="text-xs">
-                  <div className="font-bold text-foreground">Supabase Cloud Database</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">
-                    Real-time sync connected
-                  </div>
-                </div>
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              </div>
-
-              <div className="flex justify-between items-center p-3 rounded-xl border border-border bg-background">
-                <div className="text-xs">
-                  <div className="font-bold text-foreground">Razorpay payment gateway</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">
-                    Key status active: {razorpayKey}
-                  </div>
-                </div>
-                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-              </div>
-
-              <div className="flex justify-between items-center p-3 rounded-xl border border-border bg-background">
-                <div className="text-xs">
-                  <div className="font-bold text-foreground">WhatsApp Business API</div>
-                  <div className="text-[10px] text-muted-foreground mt-0.5">
-                    Active template: {whatsappTemplate}
-                  </div>
-                </div>
-                <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-              </div>
-            </div>
           </div>
         )}
       </div>

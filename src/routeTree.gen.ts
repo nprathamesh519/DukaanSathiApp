@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as StaffSlugRouteImport } from './routes/staff/$slug'
 import { Route as MenuSlugRouteImport } from './routes/menu/$slug'
+import { Route as ConnectSlugRouteImport } from './routes/connect/$slug'
 import { Route as AuthenticatedWaiterRouteImport } from './routes/_authenticated/waiter'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
@@ -42,6 +43,11 @@ const StaffSlugRoute = StaffSlugRouteImport.update({
 const MenuSlugRoute = MenuSlugRouteImport.update({
   id: '/menu/$slug',
   path: '/menu/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectSlugRoute = ConnectSlugRouteImport.update({
+  id: '/connect/$slug',
+  path: '/connect/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedWaiterRoute = AuthenticatedWaiterRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/waiter': typeof AuthenticatedWaiterRoute
+  '/connect/$slug': typeof ConnectSlugRoute
   '/menu/$slug': typeof MenuSlugRoute
   '/staff/$slug': typeof StaffSlugRoute
   '/staff/join/$role/$slug': typeof StaffJoinRoleSlugRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/waiter': typeof AuthenticatedWaiterRoute
+  '/connect/$slug': typeof ConnectSlugRoute
   '/menu/$slug': typeof MenuSlugRoute
   '/staff/$slug': typeof StaffSlugRoute
   '/staff/join/$role/$slug': typeof StaffJoinRoleSlugRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
   '/_authenticated/waiter': typeof AuthenticatedWaiterRoute
+  '/connect/$slug': typeof ConnectSlugRoute
   '/menu/$slug': typeof MenuSlugRoute
   '/staff/$slug': typeof StaffSlugRoute
   '/staff/join/$role/$slug': typeof StaffJoinRoleSlugRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/owner'
     | '/waiter'
+    | '/connect/$slug'
     | '/menu/$slug'
     | '/staff/$slug'
     | '/staff/join/$role/$slug'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/owner'
     | '/waiter'
+    | '/connect/$slug'
     | '/menu/$slug'
     | '/staff/$slug'
     | '/staff/join/$role/$slug'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/onboarding'
     | '/_authenticated/owner'
     | '/_authenticated/waiter'
+    | '/connect/$slug'
     | '/menu/$slug'
     | '/staff/$slug'
     | '/staff/join/$role/$slug'
@@ -146,6 +158,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConnectSlugRoute: typeof ConnectSlugRoute
   MenuSlugRoute: typeof MenuSlugRoute
   StaffSlugRoute: typeof StaffSlugRoute
   StaffJoinRoleSlugRoute: typeof StaffJoinRoleSlugRoute
@@ -186,6 +199,13 @@ declare module '@tanstack/react-router' {
       path: '/menu/$slug'
       fullPath: '/menu/$slug'
       preLoaderRoute: typeof MenuSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/$slug': {
+      id: '/connect/$slug'
+      path: '/connect/$slug'
+      fullPath: '/connect/$slug'
+      preLoaderRoute: typeof ConnectSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/waiter': {
@@ -247,6 +267,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConnectSlugRoute: ConnectSlugRoute,
   MenuSlugRoute: MenuSlugRoute,
   StaffSlugRoute: StaffSlugRoute,
   StaffJoinRoleSlugRoute: StaffJoinRoleSlugRoute,

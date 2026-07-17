@@ -260,40 +260,86 @@ function PublicMenu() {
 
     setPlacingOrder(true);
 
-    // 1. Create order
-    const { data: orderData, error: orderErr } = await supabase
-      .from("orders")
-      .insert({
-        shop_id: shop.id,
-        table_id: finalTableId || null,
-        order_type: "Dine-In",
-        total_amount: cartTotal,
-        status: "new",
-        payment_status: "pending",
-      })
-      .select()
-      .single();
+    if (finalTableId) {
+      // 1. Check for active table order
+      const { data: openOrd } = await supabase
+        .from("table_orders")
+        .select("id")
+        .eq("table_id", finalTableId)
+        .neq("status", "completed")
+        .maybeSingle();
 
-    if (orderErr) {
-      toast.error(orderErr.message);
-      setPlacingOrder(false);
-      return;
-    }
+      let tableOrderId = openOrd?.id;
+      if (!tableOrderId) {
+        const { data: newTblOrd, error: errTbl } = await supabase
+          .from("table_orders")
+          .insert({
+            shop_id: shop.id,
+            table_id: finalTableId,
+            status: "open",
+          })
+          .select()
+          .single();
+        if (errTbl) {
+          toast.error(errTbl.message);
+          setPlacingOrder(false);
+          return;
+        }
+        tableOrderId = newTblOrd.id;
+      }
 
-    // 2. Insert order items
-    const orderItemsRows = cartItemsList.map((c) => ({
-      order_id: orderData.id,
-      menu_item_id: c.item.id,
-      quantity: c.qty,
-      price: c.item.price,
-    }));
+      // 2. Insert items
+      const tableOrderItems = cartItemsList.map((c) => ({
+        table_order_id: tableOrderId,
+        menu_item_id: c.item.id,
+        quantity: c.qty,
+        price_at_order: c.item.price,
+        notes: "Self-ordered via QR Menu",
+      }));
 
-    const { error: itemsErr } = await supabase.from("order_items").insert(orderItemsRows);
+      const { error: itemsErr } = await supabase.from("table_order_items").insert(tableOrderItems);
+      if (itemsErr) {
+        toast.error(itemsErr.message);
+        setPlacingOrder(false);
+        return;
+      }
 
-    if (itemsErr) {
-      toast.error(itemsErr.message);
-      setPlacingOrder(false);
-      return;
+      await supabase.from("tables").update({ status: "preparing" }).eq("id", finalTableId);
+    } else {
+      // 1. Create fallback order
+      const { data: orderData, error: orderErr } = await supabase
+        .from("orders")
+        .insert({
+          shop_id: shop.id,
+          order_type: "Dine-In",
+          total_amount: cartTotal,
+          status: "new",
+          payment_status: "pending",
+        })
+        .select()
+        .single();
+
+      if (orderErr) {
+        toast.error(orderErr.message);
+        setPlacingOrder(false);
+        return;
+      }
+
+      // 2. Insert order items
+      const orderItemsRows = cartItemsList.map((c) => ({
+        order_id: orderData.id,
+        menu_item_id: c.item.id,
+        quantity: c.qty,
+        price: c.item.price,
+      }));
+
+      const { error: itemsErr } = await supabase.from("order_items").insert(orderItemsRows);
+
+      if (itemsErr) {
+        toast.error(itemsErr.message);
+        setPlacingOrder(false);
+        return;
+      }
     }
 
     // 3. Add to notifications log for kitchen realtime display alert!

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { formatINR } from "@/lib/format";
 import { toast } from "sonner";
-import { Users, Plus, DollarSign, CalendarCheck, QrCode, Search } from "lucide-react";
+import { Users, Plus, DollarSign, CalendarCheck, QrCode, Search, Trash2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 interface StaffManagementProps {
@@ -284,6 +284,22 @@ export function StaffManagement({ shopId }: StaffManagementProps) {
     }
   }
 
+  async function handleDeleteStaff(id: string) {
+    if (!confirm("Are you sure you want to remove this staff member?")) return;
+    const { error } = await supabase.from("staff").delete().eq("id", id);
+    if (error) {
+      if (error.code === '23503') {
+        toast.error("Cannot delete staff because they have associated attendance or salary records.");
+      } else {
+        toast.error(error.message);
+      }
+    } else {
+      toast.success("Staff deleted.");
+      if (selectedStaff?.id === id) setSelectedStaff(null);
+      fetchStaff();
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -507,8 +523,18 @@ export function StaffManagement({ shopId }: StaffManagementProps) {
                 <button
                   key={s.id}
                   onClick={() => handleSelectStaff(s)}
-                  className="flex items-center justify-between p-4 rounded-xl border border-border bg-card shadow-sm text-left active:scale-98 transition"
+                  className="flex items-center justify-between p-4 rounded-xl border border-border bg-card shadow-sm text-left active:scale-98 transition relative group"
                 >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteStaff(s.id);
+                    }}
+                    className="absolute top-2 right-2 p-1.5 text-rose-500 hover:bg-rose-500/20 rounded transition opacity-0 group-hover:opacity-100 md:opacity-100"
+                    title="Delete Staff"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                   <div className="flex items-center gap-3">
                     <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-secondary-foreground font-bold">
                       {s.staff_name[0].toUpperCase()}
